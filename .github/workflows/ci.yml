@@ -1,0 +1,71 @@
+name: ci
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: node version to use (for js/ts projects)
+        required: false
+        default: '20'
+        type: string
+      install:
+        description: install command
+        required: false
+        default: 'npm ci'
+        type: string
+      lint:
+        description: lint command
+        required: false
+        default: 'npx @biomejs/biome@latest check .'
+        type: string
+      test:
+        description: test command
+        required: false
+        default: 'npm test --ignore-scripts'
+        type: string
+      typecheck:
+        description: typecheck command (optional)
+        required: false
+        default: ''
+        type: string
+      build:
+        description: build command (optional)
+        required: false
+        default: ''
+        type: string
+  workflow_dispatch:
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: setup node
+        if: always()
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: install
+        run: ${{ inputs.install }}
+        if: ${{ inputs.install != '' }}
+
+      - name: lint
+        run: ${{ inputs.lint }}
+        if: ${{ inputs.lint != '' }}
+
+      - name: typecheck
+        run: ${{ inputs.typecheck }}
+        if: ${{ inputs.typecheck != '' }}
+
+      - name: test
+        run: ${{ inputs.test }}
+        if: ${{ inputs.test != '' }}
+
+      - name: build
+        run: ${{ inputs.build }}
+        if: ${{ inputs.build != '' }}
+

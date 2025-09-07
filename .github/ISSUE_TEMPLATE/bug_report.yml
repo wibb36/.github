@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a reproducible bug
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security: Do not file vulnerabilities here. See SECURITY.md for private reporting.
+  - type: textarea
+    id: repro
+    attributes:
+      label: Repro
+      description: Minimal steps/code to reproduce
+      placeholder: |
+        1) ...
+        2) ...
+        3) ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version/commit
+      placeholder: vX.Y.Z or SHA
+  - type: input
+    id: env
+    attributes:
+      label: Env
+      placeholder: OS, runtime, browser
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing Issues/Project tasks
+          required: true
+        - label: I agree to follow the Code of Conduct
+          required: true

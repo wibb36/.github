@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question or propose an idea
+    url: https://github.com/wibb36/.github/discussions/new/choose
+    about: Use Discussions for Q&A, design ideas, and proposals.
+  - name: Report a security vulnerability (HackerOne)
+    url: https://hackerone.com/wibb
+    about: Private security reports; do not open public issues.
