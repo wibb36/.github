@@ -25,10 +25,8 @@ All changes → PRs. See [DEVELOPMENT.md](./DEVELOPMENT.md) for setup and toolin
  
 ## Pull Requests ("PR")
 - Target `canary` for implementation and `main` for promotion from the same repository’s `canary`.
-- Link one actual issue per PR using the repository's preflight convention. For v2, use
-  `Refs #N` on its own line, replacing N with the issue number. Legacy v1 recognizes
-  closing keywords such as `Fixes #N`. Use a closing keyword only when closure is intended;
-  flag a v1 limitation to the maintainer if the issue must remain open.
+- Link one repository issue with `Refs #N` on its own line. The v2 preflight verifies the
+  issue exists. Legacy preflight also recognizes closing keywords such as `Fixes #N`.
 - Branch per change (e.g., `feat/*`, `fix/*`, `chore/*`).
 - Conventional Commits.
 - Lint/format → pass; Tests → updated/passing.
@@ -37,6 +35,23 @@ All changes → PRs. See [DEVELOPMENT.md](./DEVELOPMENT.md) for setup and toolin
 ## Automation
 - CI → GitHub Actions runs lint/tests; keep CI green.
 - AI → Agents may assist via PRs; maintainer review required (see [GOVERNANCE.md](GOVERNANCE.md)).
+
+### Pull request checks
+
+The legacy preflight and Conventional Commit title workflows run on PR open, reopen, edit and
+synchronize. They use the read-only PR event and do not check out contributor code. GitHub
+may require approval for fork runs or wait for merge conflicts to be resolved.
+Legacy preflight now publishes a job summary. Existing sticky comments receive no further updates.
+Reusable callers retain the same inputs and defaults. The title check needs pull request read
+access. Legacy preflight uses no token, honors the configured integration branch and fails on
+findings when its string input `enforce` is `'true'`. Direct legacy runs remain advisory.
+
+This repository calls v2 by relative workflow path so a PR exercises its proposed caller and
+callee together. It requires contents and issues read access. The sole bootstrap for PR #2
+expects v2 to reject its feature-to-main route and verify issue #1. A separate job checks those
+results, the approved repository, branches and prior main revision. Other PRs use strict v2.
+Before merging, inspect the hosted jobs for the current revision, check live branch tips and
+obtain owner approval. A skipped job or a run with zero jobs provides no acceptance evidence.
 
 ## Governance
 Roles and decisions → see [GOVERNANCE.md](./GOVERNANCE.md).

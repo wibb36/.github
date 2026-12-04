@@ -1,6 +1,10 @@
 name: Supervised PR preflight v2
 on:
     workflow_call:
+        outputs:
+            route_only_failure:
+                description: The issue passed and the only finding was an invalid branch route
+                value: ${{ jobs.preflight.outputs.route_only_failure }}
         inputs:
             enforce:
                 type: boolean
@@ -14,8 +18,11 @@ jobs:
     preflight:
         runs-on: ubuntu-latest
         timeout-minutes: 5
+        outputs:
+            route_only_failure: ${{ steps.check.outputs.route_only_failure }}
         steps:
             - name: Check route and issue
+              id: check
               env:
                   GH_TOKEN: ${{ github.token }}
                   ENFORCE: ${{ inputs.enforce }}
@@ -37,10 +44,16 @@ jobs:
                   feature = re.fullmatch(f"({kinds})/.+", head["ref"])
                   promotion = head["ref"] == "canary" and head["repo"]["full_name"] == repo
 
+                  class NoRedirect(urllib.request.HTTPRedirectHandler):
+                      def redirect_request(self, req, fp, code, msg, headers, newurl):
+                          return None
+
+                  opener = urllib.request.build_opener(NoRedirect)
+
                   def get(path):
                       headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"]}
                       req = urllib.request.Request(api + path, headers=headers)
-                      with urllib.request.urlopen(req, timeout=15) as response:
+                      with opener.open(req, timeout=15) as response:
                           return json.load(response)
 
                   def values(label, pattern):
@@ -74,6 +87,9 @@ jobs:
                               problems.append("Missing or stale " + label)
                       if get(f"/compare/{main}...{candidate}")["status"] != "ahead":
                           problems.append("Expected a fast-forward candidate ahead of main")
+                  with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                      route_only = problems == ["Invalid implementation or promotion route"]
+                      print("route_only_failure=" + str(route_only).lower(), file=output)
                   if problems:
                       print("\n".join(problems))
                       if os.environ["ENFORCE"] == "true":

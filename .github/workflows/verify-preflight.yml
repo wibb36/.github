@@ -1,0 +1,52 @@
+name: Verify supervised preflight
+
+on:
+    pull_request:
+        types: [opened, reopened, edited, synchronize]
+
+permissions:
+    contents: read
+    issues: read
+
+jobs:
+    route:
+        uses: ./.github/workflows/preflight-v2.yml
+        with:
+            enforce: >-
+                ${{ github.repository != 'wibb36/.github' || github.event.pull_request.number != 2 }}
+
+    bootstrap:
+        if: >-
+            always() && github.repository == 'wibb36/.github' &&
+            github.event.pull_request.number == 2
+        needs: route
+        runs-on: ubuntu-latest
+        permissions: {}
+        steps:
+            - name: Verify the one-time bootstrap exception
+              shell: python
+              env:
+                  RESULT: ${{ needs.route.result }}
+                  ROUTE_ONLY: ${{ needs.route.outputs.route_only_failure }}
+              run: |
+                  import json
+                  import os
+                  import re
+
+                  with open(os.environ["GITHUB_EVENT_PATH"]) as event:
+                      pr = json.load(event)["pull_request"]
+                  base, head = pr["base"], pr["head"]
+                  body = (pr["body"] or "").replace("\r\n", "\n")
+                  refs = re.findall(r"^Refs #(\d+)[ \t]*$", body, re.MULTILINE)
+                  if not all((
+                      os.environ["RESULT"] == "success",
+                      os.environ["ROUTE_ONLY"] == "true",
+                      pr["number"] == 2,
+                      base["repo"]["full_name"] == head["repo"]["full_name"] == "wibb36/.github",
+                      base["ref"] == "main",
+                      base["sha"] == "aa7e417019b51d983621a1b92e89c6da9b4cb561",
+                      head["ref"] == "fix/supervised-preflight-v2",
+                      refs == ["1"],
+                  )):
+                      raise SystemExit("Preflight or PR metadata exceeds bootstrap approval")
+                  print("Verified the approved bootstrap route and repository issue #1")

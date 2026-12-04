@@ -1,9 +1,9 @@
 ## Outcome
 
-Describe one change and its approved acceptance criteria. Link the actual issue using this
-repository's preflight version. For v2, enter `Refs #N` on its own line. For legacy v1, use
-`Fixes #N` when closure is intended. Replace N with the actual number. If the issue must stay
-open under v1, ask the maintainer to review the reference.
+Describe one change and its approved acceptance criteria. Enter `Refs #N` on its own line
+with the actual issue number. Both v2 and revised v1 accept this reference. If the repository
+pins an older v1, use `Fixes #N` only when closure is intended. Otherwise ask the maintainer
+to review the non-closing reference.
 
 ## Review
 

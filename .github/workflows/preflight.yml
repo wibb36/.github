@@ -1,85 +1,56 @@
 name: preflight
 
 on:
-  workflow_call:
-    inputs:
-      enforce:
-        description: fail the job when checks fail
-        required: false
-        default: 'false'
-        type: string
-      canary-branch:
-        description: expected base branch
-        required: false
-        default: 'canary'
-        type: string
-  pull_request_target:
-    types: [opened, edited, synchronize]
+    workflow_call:
+        inputs:
+            enforce:
+                description: fail the job when checks fail
+                required: false
+                default: 'false'
+                type: string
+            canary-branch:
+                description: expected base branch
+                required: false
+                default: 'canary'
+                type: string
+    pull_request:
+        types: [opened, reopened, edited, synchronize]
 
-permissions:
-  pull-requests: write
+permissions: {}
 
 jobs:
-  preflight:
-    runs-on: ubuntu-latest
-    steps:
-      - name: check pr basics
-        id: check
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const core = require('@actions/core');
-            const pr = context.payload.pull_request;
-            if (!pr) {
-              core.notice('no pull_request in context');
-              return;
-            }
-            const expectedBase = core.getInput('canary-branch') || 'canary';
-            const issues = [];
-            if ((pr.base && pr.base.ref) && pr.base.ref !== expectedBase) {
-              issues.push(`base branch is \`${pr.base.ref}\` (expected \`${expectedBase}\`)`);
-            }
-            const haystack = `${pr.title || ''}\n${pr.body || ''}`;
-            const linkRe = /(close[sd]?|fixe[sd]?|resolve[sd]?)\s+#\d+/i;
-            if (!linkRe.test(haystack)) {
-              issues.push('missing linked issue (include "Fixes #123")');
-            }
-            // write step summary
-            let summary = `### preflight checks\n\n`;
-            if (issues.length === 0) {
-              summary += 'all good ✅';
-            } else {
-              summary += issues.map(i => `- ${i}`).join('\n');
-            }
-            await core.summary.addRaw(summary).write();
-            // upsert a sticky comment on the PR
-            const header = ':airplane_departure: preflight checks\n\n';
-            const body = header + (issues.length ? issues.map(i => `- ${i}`).join('\n') : 'all good ✅');
-            const {data: comments} = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: pr.number,
-              per_page: 100
-            });
-            const bot = 'github-actions[bot]';
-            const existing = comments.find(c => c.user && c.user.login === bot && c.body && c.body.startsWith(header));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: pr.number,
-                body
-              });
-            }
-            core.setOutput('problems', String(issues.length));
-            const enforce = (core.getInput('enforce') || 'false').toLowerCase() === 'true';
-            if (enforce && issues.length) {
-              core.setFailed(`preflight failed with ${issues.length} problem(s)`);
-            }
+    preflight:
+        runs-on: ubuntu-latest
+        steps:
+            - name: check pr basics
+              id: check
+              shell: python
+              env:
+                  EXPECTED_BASE: ${{ inputs.canary-branch || 'canary' }}
+                  ENFORCE: ${{ inputs.enforce || 'false' }}
+              run: |
+                  import json
+                  import os
+                  import re
+
+                  with open(os.environ["GITHUB_EVENT_PATH"]) as event:
+                      pr = json.load(event).get("pull_request")
+                  if not pr:
+                      print("::notice::No pull request in this event")
+                      raise SystemExit(0)
+
+                  problems = []
+                  if pr["base"]["ref"] != os.environ["EXPECTED_BASE"]:
+                      problems.append("Base branch differs from the configured integration branch")
+                  metadata = (pr["title"] or "") + "\n" + (pr["body"] or "")
+                  reference = r"\b(?:refs|close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+#[1-9]\d*\b"
+                  if not re.search(reference, metadata, re.I):
+                      problems.append("Missing an issue reference such as Refs #123 or Fixes #123")
+                  with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                      print("### Preflight checks\n", file=summary)
+                      print("\n".join("- " + item for item in problems) or "All checks passed",
+                            file=summary)
+                  with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                      print(f"problems={len(problems)}", file=output)
+                  if problems and os.environ["ENFORCE"].lower() == "true":
+                      raise SystemExit(1)
