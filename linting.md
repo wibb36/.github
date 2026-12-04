@@ -1,60 +1,16 @@
-# linting
+# Linting
 
-standard linter/formatter: biome
+Use Biome for JavaScript and TypeScript when the repository adopts it. Install an exact version
+with the repository’s package manager, commit its lockfile, and run the local binary via scripts.
 
-## why
-- fast, single tool for format + lint
-- consistent across repos
+| Script | Biome 2 command |
+| --- | --- |
+| lint | `biome check .` |
+| format | `biome format --write .` |
+| format:check | `biome format .` |
 
-## install (node/js/ts)
-```sh
-npm i -D @biomejs/biome
-# or
-pnpm add -D @biomejs/biome
-bun add -D @biomejs/biome
-yarn add -D @biomejs/biome
-```
-
-## scripts (package.json)
-```json
-{
-  "scripts": {
-    "lint": "biome check .",
-    "lint:fix": "biome check --apply .",
-    "format": "biome format --write .",
-    "format:check": "biome format --write=false ."
-  }
-}
-```
-
-## config (biome.json)
-create `biome.json` at the repo root:
-```json
-{
-  "formatter": { "enabled": true },
-  "linter": { "enabled": true },
-  "files": {
-    "ignore": ["dist", "build", "coverage", "node_modules"]
-  }
-}
-```
-
-## ci usage (shared workflow)
-in your repo, call the shared ci:
-```yaml
-name: ci
-on:
-  pull_request:
-  push:
-    branches: [canary, main]
-jobs:
-  use-shared:
-    uses: wibb36/.github/.github/workflows/ci.yml@main
-    with:
-      install: npm ci
-      lint: npx @biomejs/biome@latest check .
-      test: npm test --ignore-scripts
-```
-
-non-js projects: override `install/lint/test` to your stack.
-
+Use the schema for the installed version. Respect the repository's EditorConfig and exclude
+vendored and generated code. CI should use a frozen install and the same read-only scripts.
+When calling the shared CI workflow, pin its reviewed revision and override the default install,
+lint, test and typecheck commands for the caller's toolchain. Provision that toolchain first;
+use a local caller job if the reusable job does not provide it.

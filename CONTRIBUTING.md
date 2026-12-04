@@ -6,7 +6,7 @@ How to contribute across all my repos. Individual repos may add specifics.
 
 ## Projects
 - Discussion → Issue → PR (tracked in GitHub Projects).
-- Each PR links one Issue; base branch → `canary`.
+- Each PR links one Issue; feature PR base → `canary`; promotion PR base → `main`.
 
 ## Issues
 - Use Issues to track tasks/bugs.
@@ -24,7 +24,11 @@ All changes → PRs. See [DEVELOPMENT.md](./DEVELOPMENT.md) for setup and toolin
 
  
 ## Pull Requests ("PR")
-- Base → `canary`. One concern per PR; link the Issue.
+- Target `canary` for implementation and `main` for promotion from the same repository’s `canary`.
+- Link one actual issue per PR using the repository's preflight convention. For v2, use
+  `Refs #N` on its own line, replacing N with the issue number. Legacy v1 recognizes
+  closing keywords such as `Fixes #N`. Use a closing keyword only when closure is intended;
+  flag a v1 limitation to the maintainer if the issue must remain open.
 - Branch per change (e.g., `feat/*`, `fix/*`, `chore/*`).
 - Conventional Commits.
 - Lint/format → pass; Tests → updated/passing.

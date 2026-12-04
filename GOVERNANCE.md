@@ -30,3 +30,16 @@ Participation follows the Contributor Covenant — see [CODE_OF_CONDUCT.md](./CO
 ## Amendments
 Propose changes to governance via PR.
 
+
+## Supervised agent work
+
+Claim a single writer for a shared checkout. Other participants inspect read-only. Preserve the
+configured human Git identity and record the implementing tool, critic, tested revision and owner
+decision separately. An agent cannot approve its own work or claim approval using the owner's login.
+For supervised work, consensus informs design; the owner authorizes commits, pushes, merges and
+deployments explicitly against their exact inputs. Repository contracts may narrow authority.
+A passing check is evidence, never authorization.
+
+Propose universal improvements only after a bounded trial, independent criticism and verification.
+Keep failed trials in the originating repository. Obtain owner clearance for the exact public text.
+Use synthetic examples; omit private links, identifiers, operational evidence and personal data.

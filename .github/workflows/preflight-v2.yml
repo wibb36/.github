@@ -1,0 +1,82 @@
+name: Supervised PR preflight v2
+on:
+    workflow_call:
+        inputs:
+            enforce:
+                type: boolean
+                default: true
+
+permissions:
+    contents: read
+    issues: read
+
+jobs:
+    preflight:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: Check route and issue
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  ENFORCE: ${{ inputs.enforce }}
+              shell: python
+              run: |
+                  import json
+                  import os
+                  import re
+                  from urllib.error import HTTPError
+                  import urllib.request
+
+                  with open(os.environ["GITHUB_EVENT_PATH"]) as event:
+                      pr = json.load(event)["pull_request"]
+                  repo = os.environ["GITHUB_REPOSITORY"]
+                  api = os.environ["GITHUB_API_URL"] + "/repos/" + repo
+                  body = (pr["body"] or "").replace("\r\n", "\n")
+                  base, head = pr["base"], pr["head"]
+                  kinds = "feat|feature|fix|chore|docs|test|refactor|perf|build|ci|style|revert"
+                  feature = re.fullmatch(f"({kinds})/.+", head["ref"])
+                  promotion = head["ref"] == "canary" and head["repo"]["full_name"] == repo
+
+                  def get(path):
+                      headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"]}
+                      req = urllib.request.Request(api + path, headers=headers)
+                      with urllib.request.urlopen(req, timeout=15) as response:
+                          return json.load(response)
+
+                  def values(label, pattern):
+                      return re.findall(rf"^{label}{pattern}[ \t]*$", body, re.M)
+
+                  problems = []
+                  implementation = feature and base["ref"] == "canary"
+                  if not (implementation or (promotion and base["ref"] == "main")):
+                      problems.append("Invalid implementation or promotion route")
+                  refs = values("Refs #", r"([1-9][0-9]*)")
+                  if len(refs) != 1:
+                      problems.append("Expected one dedicated Refs line with an issue number")
+                  else:
+                      try:
+                          issue = get("/issues/" + refs[0])
+                      except HTTPError as error:
+                          if error.code != 404:
+                              raise
+                          issue = {"number": None}
+                      if "pull_request" in issue or str(issue["number"]) != refs[0]:
+                          problems.append("Reference must identify an issue in this repository")
+                  if promotion and base["ref"] == "main":
+                      main, candidate = base["sha"], head["sha"]
+                      for branch, sha in [("main", main), ("canary", candidate)]:
+                          if get("/git/ref/heads/" + branch)["object"]["sha"] != sha:
+                              problems.append("Remote ref moved: " + branch)
+                      tree = get("/git/commits/" + candidate)["tree"]["sha"]
+                      fields = {"Prior-main": main, "Staged-commit": candidate, "Staged-tree": tree}
+                      for label, expected in fields.items():
+                          if values(label + ": ", r"([0-9a-f]{40})") != [expected]:
+                              problems.append("Missing or stale " + label)
+                      if get(f"/compare/{main}...{candidate}")["status"] != "ahead":
+                          problems.append("Expected a fast-forward candidate ahead of main")
+                  if problems:
+                      print("\n".join(problems))
+                      if os.environ["ENFORCE"] == "true":
+                          raise SystemExit(1)
+                  else:
+                      print("Route, issue and applicable revision fields verified")
